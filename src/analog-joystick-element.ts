@@ -54,6 +54,16 @@ export class AnalogJoystickElement extends LitElement {
         pointer-events: none;
       }
 
+      @media (hover: none) {
+        .controls {
+          opacity: 1;
+        }
+      }
+
+      svg {
+        touch-action: none;
+      }
+
       .controls .region {
         pointer-events: fill;
         fill: none;
@@ -171,8 +181,8 @@ export class AnalogJoystickElement extends LitElement {
             x="1"
             height="10"
             width="7"
-            @mousedown=${(e: MouseEvent) => this.mousedown(e, 1, 0)}
-            @mouseup=${() => this.mouseup(true, false)}
+            @pointerdown=${(e: PointerEvent) => this.pointerdown(e, 1, 0)}
+            @lostpointercapture=${() => this.pointerup(true, false)}
           />
           <path d="m 7.022,11.459 -3.202,2.497 3.202,2.497" />
 
@@ -182,8 +192,8 @@ export class AnalogJoystickElement extends LitElement {
             x="7.9"
             height="7"
             width="10"
-            @mousedown=${(e: MouseEvent) => this.mousedown(e, 0, 1)}
-            @mouseup=${() => this.mouseup(false, true)}
+            @pointerdown=${(e: PointerEvent) => this.pointerdown(e, 0, 1)}
+            @lostpointercapture=${() => this.pointerup(false, true)}
           />
           <path d="m 16.615,7.095 -2.497,-3.202 -2.497,3.202" />
 
@@ -193,8 +203,8 @@ export class AnalogJoystickElement extends LitElement {
             x="18"
             height="10"
             width="7"
-            @mousedown=${(e: MouseEvent) => this.mousedown(e, -1, 0)}
-            @mouseup=${() => this.mouseup(true, false)}
+            @pointerdown=${(e: PointerEvent) => this.pointerdown(e, -1, 0)}
+            @lostpointercapture=${() => this.pointerup(true, false)}
           />
           <path d="m 19.980,16.101 3.202,-2.497 -3.202,-2.497" />
 
@@ -204,8 +214,8 @@ export class AnalogJoystickElement extends LitElement {
             x="7.9"
             height="7"
             width="10"
-            @mousedown=${(e: MouseEvent) => this.mousedown(e, 0, -1)}
-            @mouseup=${() => this.mouseup(false, true)}
+            @pointerdown=${(e: PointerEvent) => this.pointerdown(e, 0, -1)}
+            @lostpointercapture=${() => this.pointerup(false, true)}
           />
           <path d="m 11.620,20.112 2.497,3.202 2.497,-3.202" />
 
@@ -215,8 +225,8 @@ export class AnalogJoystickElement extends LitElement {
             r="3"
             stroke="#aaa"
             class=${this.pressed ? 'pressed' : ''}
-            @mousedown=${(e: MouseEvent) => this.press(e)}
-            @mouseup=${() => this.release()}
+            @pointerdown=${(e: PointerEvent) => this.pointerdown(e, 0, 0)}
+            @lostpointercapture=${() => this.release()}
           />
         </g>
         <use xlink:href="#pin" x="0" />
@@ -270,7 +280,16 @@ export class AnalogJoystickElement extends LitElement {
     }
   }
 
-  private mousedown(e: MouseEvent, dx: number, dy: number) {
+  private pointerdown(e: PointerEvent, dx: number, dy: number) {
+    if (!e.isPrimary || e.button !== 0) {
+      return;
+    }
+    e.preventDefault(); // Prevents stealing focus
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    if (!dx && !dy) {
+      this.press();
+      return;
+    }
     if (dx) {
       this.xValue = dx;
     }
@@ -279,10 +298,9 @@ export class AnalogJoystickElement extends LitElement {
     }
     this.valueChanged();
     this.knob?.focus();
-    e.preventDefault(); // Prevents stealing focus
   }
 
-  private mouseup(x: boolean, y: boolean) {
+  private pointerup(x: boolean, y: boolean) {
     if (x) {
       this.xValue = 0;
     }
@@ -293,11 +311,10 @@ export class AnalogJoystickElement extends LitElement {
     this.knob?.focus();
   }
 
-  private press(e?: MouseEvent) {
+  private press() {
     this.pressed = true;
     this.dispatchEvent(new InputEvent('button-press'));
     this.knob?.focus();
-    e?.preventDefault(); // Prevents stealing focus
   }
 
   private release() {
